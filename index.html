@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bài tập 1: Thao tác cơ bản với tệp tin và thư mục — Phùng Đức Duy</title>
+  <style>
+    :root {
+      --royal-950: #050d24;
+      --royal-900: #091840;
+      --royal-800: #0f2766;
+      --royal-700: #173b94;
+      --gold-500: #d4af37;
+      --gold-300: #f4df8a;
+      --gold-100: #fff7d6;
+      --glass: rgba(12, 28, 74, 0.72);
+      --glass-border: rgba(244, 223, 138, 0.28);
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #163685 0%, var(--royal-900) 42%, var(--royal-950) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.65;
+    }
+
+    #fireworks-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Intro Fireworks Splash */
+    #intro-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle at center, rgba(23, 59, 148, 0.92), rgba(5, 13, 36, 0.98));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+    }
+    #intro-splash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .crest {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-300);
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.25), rgba(15, 39, 102, 0.85));
+      display: grid;
+      place-items: center;
+      font-size: 2.3rem;
+      box-shadow: 0 0 36px rgba(212, 175, 55, 0.45);
+      margin-bottom: 18px;
+      animation: pulseGold 2.4s infinite ease-in-out;
+    }
+    @keyframes pulseGold {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 28px rgba(212, 175, 55, 0.4); }
+      50% { transform: scale(1.06); box-shadow: 0 0 52px rgba(244, 223, 138, 0.75); }
+    }
+    .splash-title {
+      font-size: clamp(1.8rem, 4vw, 3.1rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #fff7d6, #f4df8a, #d4af37, #fff7d6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    .splash-sub {
+      color: var(--text-muted);
+      max-width: 560px;
+      margin-bottom: 26px;
+      font-size: 1.05rem;
+    }
+    .btn-royal {
+      background: linear-gradient(135deg, var(--gold-300), var(--gold-500));
+      color: #091840;
+      font-weight: 700;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 999px;
+      font-size: 1.05rem;
+      cursor: pointer;
+      box-shadow: 0 10px 30px rgba(212, 175, 55, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-royal:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 38px rgba(244, 223, 138, 0.65);
+    }
+
+    /* Top Control Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(5, 13, 36, 0.78);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      color: var(--gold-300);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .chip-btn {
+      background: rgba(23, 59, 148, 0.55);
+      color: var(--gold-100);
+      border: 1px solid var(--glass-border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .chip-btn:hover, .chip-btn.active {
+      background: rgba(212, 175, 55, 0.24);
+      border-color: var(--gold-300);
+    }
+
+    .container {
+      position: relative;
+      z-index: 5;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 20px 80px;
+    }
+
+    /* Hero Card */
+    .hero {
+      background: linear-gradient(135deg, rgba(15, 39, 102, 0.85), rgba(5, 13, 36, 0.9));
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 34px;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 32px;
+      align-items: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      margin-bottom: 36px;
+    }
+    @media (max-width: 780px) {
+      .hero { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+    }
+
+    .avatar-frame {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      border-radius: 22px;
+      padding: 4px;
+      background: linear-gradient(135deg, var(--gold-300), #8b6914, var(--gold-300));
+      box-shadow: 0 0 32px rgba(212, 175, 55, 0.35);
+    }
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #0b1e52;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .avatar-inner.has-photo img { display: block; }
+    .avatar-inner.has-photo .avatar-placeholder { display: none; }
+    .avatar-placeholder {
+      text-align: center;
+      padding: 12px;
+      color: var(--gold-100);
+    }
+    .avatar-placeholder .initials {
+      font-size: 2.3rem;
+      font-weight: 800;
+      color: var(--gold-300);
+      letter-spacing: 0.06em;
+    }
+    .avatar-upload-label {
+      margin-top: 10px;
+      display: inline-block;
+      font-size: 0.82rem;
+      color: var(--gold-300);
+      border: 1px dashed rgba(244, 223, 138, 0.6);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .badge-royal {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.18);
+      border: 1px solid rgba(244, 223, 138, 0.45);
+      color: var(--gold-300);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .hero-meta {
+      color: var(--gold-100);
+      font-size: 1.02rem;
+      margin-bottom: 14px;
+    }
+    .hero-desc {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+    }
+
+    /* Section Headings */
+    .section-title {
+      font-size: 1.55rem;
+      color: var(--gold-300);
+      margin: 44px 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(244, 223, 138, 0.5), transparent);
+    }
+
+    /* Infographic Card */
+    .infographic-card {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      margin-bottom: 28px;
+    }
+
+    /* Audit Notice */
+    .audit-box {
+      background: rgba(212, 175, 55, 0.1);
+      border-left: 4px solid var(--gold-300);
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 28px;
+      color: var(--gold-100);
+    }
+    .audit-box ul { margin-left: 20px; margin-top: 8px; color: var(--text-muted); }
+
+    /* Steps Grid */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    .step-card {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .step-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold-300);
+    }
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold-300), var(--gold-500));
+      color: #091840;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .step-title { font-weight: 700; color: #fff; font-size: 1.05rem; }
+    .step-desc { color: var(--text-muted); font-size: 0.94rem; }
+    .step-img-box {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(5, 13, 36, 0.8);
+      min-height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .step-img-box img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      display: block;
+    }
+    .img-hint {
+      padding: 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* Lightbox */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 18, 0.92);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 92vw;
+      max-height: 86vh;
+      border-radius: 14px;
+      border: 2px solid var(--gold-300);
+    }
+
+    footer {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--glass-border);
+      position: relative;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworks-canvas"></canvas>
+
+  <!-- Splash Screen with Fireworks -->
+  <div id="intro-splash">
+    <div class="crest">👑</div>
+    <div class="splash-title">ROYAL ARCHIVE • BÀI TẬP 1</div>
+    <p class="splash-sub">
+      Thao tác cơ bản với tệp tin và thư mục — <strong>Phùng Đức Duy (25030693)</strong><br/>
+      Trường Đại học Khoa học Xã hội và Nhân văn (USSH VNU)
+    </p>
+    <button class="btn-royal" id="enter-btn">🎆 Khai màn &amp; Bật nhạc hoàng gia</button>
+  </div>
+
+  <!-- Top Navigation & Music Controls -->
+  <header class="topbar">
+    <div class="brand">👑 USSH • Thao tác Tệp &amp; Thư mục</div>
+    <div class="controls">
+      <button class="chip-btn" id="music-toggle">🎵 Phát nhạc</button>
+      <button class="chip-btn" id="burst-btn">✨ Bắn pháo bông</button>
+      <a class="chip-btn" href="#infographic" style="text-decoration:none;">📊 Infographic</a>
+      <a class="chip-btn" href="#steps" style="text-decoration:none;">🗂️ 12 Bước</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Section with Face Photo Slot -->
+    <section class="hero">
+      <div>
+        <div class="avatar-frame">
+          <div class="avatar-inner" id="avatar-box">
+            <img id="avatar-img" alt="Ảnh chân dung Phùng Đức Duy" />
+            <div class="avatar-placeholder">
+              <div class="initials">PĐD</div>
+              <div style="font-size:0.78rem;opacity:0.85;margin-top:4px;">Chèn ảnh mặt bạn</div>
+            </div>
+          </div>
+        </div>
+        <label class="avatar-upload-label" for="avatar-input">📷 Tải ảnh chân dung lên</label>
+        <input type="file" id="avatar-input" accept="image/*" style="display:none;" />
+      </div>
+
+      <div>
+        <span class="badge-royal">KHÓA K70 • QUẢN LÝ KHOA HỌC</span>
+        <h1>Phùng Đức Duy — MSSV: 25030693</h1>
+        <div class="hero-meta">Trường Đại học Khoa học Xã hội và Nhân văn (ĐHQGHN)</div>
+        <p class="hero-desc">
+          Báo cáo thực hành trực quan hóa 12 thao tác nền tảng trên Windows File Explorer (tạo thư mục, đổi tên,
+          sao chép, di chuyển, xóa vào Recycle Bin, xóa vĩnh viễn và khôi phục), đã chuẩn hóa tên thư mục theo
+          <code>ThucHanh_PhungDucDuy</code> và đính kèm infographic luồng thao tác.
+        </p>
+      </div>
+    </section>
+
+    <!-- Audit / Notes -->
+    <div class="audit-box">
+      <strong>🔎 Điểm rà soát từ bản gốc (.docx):</strong>
+      <ul>
+        <li>Đã chuẩn hóa tên mẫu cũ (<code>ThucHanh_NguyenVanA</code>) thành <code>ThucHanh_PhungDucDuy</code> trong phần mô tả.</li>
+        <li>Lưu ý đối chiếu ảnh gốc: bước 11 dừng ở hộp thoại xác nhận xóa vĩnh viễn <code>DiChuyen.txt</code>, còn ảnh bước 12 vẫn hiển thị cả 2 tệp trong <code>TaiLieu</code>.</li>
+      </ul>
+    </div>
+
+    <!-- Infographic Section -->
+    <h2 class="section-title" id="infographic">📊 Infographic Luồng Thao Tác &amp; So Sánh Lệnh</h2>
+    <div class="infographic-card">
+      <svg viewBox="0 0 1000 320" width="100%" role="img" aria-label="Infographic quy trình thao tác tệp và thư mục">
+        <defs>
+          <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fff7d6"/>
+            <stop offset="50%" stop-color="#d4af37"/>
+            <stop offset="100%" stop-color="#8b6914"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="1000" height="320" rx="16" fill="#071538" stroke="rgba(244,223,138,0.35)"/>
+        <text x="32" y="42" fill="#f4df8a" font-size="18" font-weight="700">SƠ ĐỒ 4 CỤM THAO TÁC TRÊN FILE EXPLORER (Ổ D:\ThucHanh_PhungDucDuy)</text>
+
+        <!-- Node 1 -->
+        <rect x="32" y="76" width="210" height="110" rx="12" fill="#10296b" stroke="#d4af37" stroke-width="1.5"/>
+        <text x="48" y="106" fill="#fff7d6" font-size="14" font-weight="700">1. Khởi tạo &amp; Đổi tên</text>
+        <text x="48" y="132" fill="#cbd5e1" font-size="12">• Tạo thư mục gốc</text>
+        <text x="48" y="152" fill="#cbd5e1" font-size="12">• GhiChu.txt → GhiChuQuanTrong.txt</text>
+        <text x="48" y="172" fill="#cbd5e1" font-size="12">• Tạo thư mục con TaiLieu</text>
+
+        <!-- Node 2 -->
+        <rect x="282" y="76" width="210" height="110" rx="12" fill="#10296b" stroke="#60a5fa" stroke-width="1.5"/>
+        <text x="298" y="106" fill="#dbeafe" font-size="14" font-weight="700">2. Copy &amp; Paste</text>
+        <text x="298" y="132" fill="#cbd5e1" font-size="12">• Phím: Ctrl + C → Ctrl + V</text>
+        <text x="298" y="152" fill="#cbd5e1" font-size="12">• Giữ nguyên tệp gốc</text>
+        <text x="298" y="172" fill="#cbd5e1" font-size="12">• Tạo bản sao tại TaiLieu</text>
+
+        <!-- Node 3 -->
+        <rect x="532" y="76" width="210" height="110" rx="12" fill="#10296b" stroke="#34d399" stroke-width="1.5"/>
+        <text x="548" y="106" fill="#d1fae5" font-size="14" font-weight="700">3. Cut &amp; Paste</text>
+        <text x="548" y="132" fill="#cbd5e1" font-size="12">• Phím: Ctrl + X → Ctrl + V</text>
+        <text x="548" y="152" fill="#cbd5e1" font-size="12">• Di chuyển DiChuyen.txt</text>
+        <text x="548" y="172" fill="#cbd5e1" font-size="12">• Xóa tệp ở vị trí cũ</text>
+
+        <!-- Node 4 -->
+        <rect x="762" y="76" width="206" height="110" rx="12" fill="#10296b" stroke="#f87171" stroke-width="1.5"/>
+        <text x="778" y="106" fill="#fee2e2" font-size="14" font-weight="700">4. Delete &amp; Restore</text>
+        <text x="778" y="132" fill="#cbd5e1" font-size="12">• Delete → Recycle Bin</text>
+        <text x="778" y="152" fill="#cbd5e1" font-size="12">• Shift + Delete → Vĩnh viễn</text>
+        <text x="778" y="172" fill="#cbd5e1" font-size="12">• Restore → Khôi phục</text>
+
+        <!-- Comparison Bar -->
+        <rect x="32" y="216" width="936" height="74" rx="12" fill="rgba(212,175,55,0.1)" stroke="rgba(244,223,138,0.35)"/>
+        <text x="52" y="246" fill="#f4df8a" font-size="13" font-weight="700">Mẹo nhớ nhanh:</text>
+        <text x="52" y="270" fill="#e2e8f0" font-size="12.5">
+          Copy = Nhân bản (Ctrl+C/V)  |  Cut = Dời chỗ (Ctrl+X/V)  |  Delete = Vào thùng rác (có thể Restore)  |  Shift+Delete = Bỏ qua thùng rác (cân nhắc kỹ trước khi bấm Yes).
+        </text>
+      </svg>
+    </div>
+
+    <!-- 12 Steps -->
+    <h2 class="section-title" id="steps">🗂️ Chi Tiết 12 Bước Thực Hành</h2>
+    <div class="steps-grid" id="steps-grid"></div>
+  </main>
+
+  <div id="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightbox-img" alt="Xem phóng to ảnh bước thực hành" />
+  </div>
+
+  <footer>
+    Thiết kế giao diện Hoàng gia Xanh – Vàng cho <strong>Phùng Đức Duy (25030693)</strong> • Hỗ trợ tải ảnh chụp bước thực hành &amp; ảnh chân dung trực tiếp trên trình duyệt.
+  </footer>
+
+  <script>
+    const STEPS = [
+      { n: 1, t: "Mở File Explorer", d: "Nhấn Windows + E hoặc nhấp biểu tượng thư mục trên thanh tác vụ." },
+      { n: 2, t: "Truy cập ổ đĩa", d: "Vào This PC và mở ổ D: (New Volume D:)." },
+      { n: 3, t: "Tạo thư mục gốc", d: "Nhấp chuột phải → New → Folder, đặt tên ThucHanh_PhungDucDuy." },
+      { n: 4, t: "Mở thư mục thực hành", d: "Nhấp đúp vào ThucHanh_PhungDucDuy và mở menu ngữ cảnh." },
+      { n: 5, t: "Tạo tệp GhiChu.txt", d: "Nhấp chuột phải → New → Text Document, đặt tên GhiChu.txt." },
+      { n: 6, t: "Đổi tên tệp tin", d: "Chọn Rename để đổi GhiChu.txt thành GhiChuQuanTrong.txt." },
+      { n: 7, t: "Tạo thư mục con TaiLieu", d: "Bên trong ThucHanh_PhungDucDuy, tạo thư mục con tên TaiLieu." },
+      { n: 8, t: "Sao chép (Copy & Paste)", d: "Sao chép GhiChuQuanTrong.txt (Ctrl+C) và dán (Ctrl+V) vào TaiLieu." },
+      { n: 9, t: "Di chuyển (Cut & Paste)", d: "Tạo DiChuyen.txt ở thư mục gốc, cắt (Ctrl+X) và dán sang TaiLieu." },
+      { n: 10, t: "Xóa vào Thùng rác", d: "Trong TaiLieu, xóa GhiChuQuanTrong.txt để chuyển vào Recycle Bin." },
+      { n: 11, t: "Xóa vĩnh viễn", d: "Chọn DiChuyen.txt, nhấn Shift + Delete và xác nhận hộp thoại." },
+      { n: 12, t: "Khôi phục từ Recycle Bin", d: "Mở Recycle Bin, chọn Restore để đưa tệp trở lại vị trí cũ." }
+    ];
+
+    const grid = document.getElementById("steps-grid");
+    STEPS.forEach(s => {
+      const card = document.createElement("article");
+      card.className = "step-card";
+      card.innerHTML = `
+        <div class="step-head">
+          <div class="step-num">${s.n}</div>
+          <div class="step-title">Bước ${s.n}: ${s.t}</div>
+        </div>
+        <p class="step-desc">${s.d}</p>
+        <div class="step-img-box" data-step="${s.n}">
+          <div class="img-hint">
+            🖼️ Ảnh minh họa Bước ${s.n}<br/>
+            <label style="color:#f4df8a;text-decoration:underline;cursor:pointer;" onclick="event.stopPropagation()">
+              Chọn ảnh bước ${s.n}
+              <input type="file" accept="image/*" style="display:none" onchange="loadStepImg(event, ${s.n})" />
+            </label>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    function loadStepImg(ev, stepNum) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const box = document.querySelector(`.step-img-box[data-step="${stepNum}"]`);
+        box.innerHTML = `<img src="${e.target.result}" alt="Bước ${stepNum}" />`;
+        box.onclick = () => {
+          document.getElementById("lightbox-img").src = e.target.result;
+          document.getElementById("lightbox").classList.add("open");
+        };
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Avatar upload
+    document.getElementById("avatar-input").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = document.getElementById("avatar-img");
+        img.src = ev.target.result;
+        document.getElementById("avatar-box").classList.add("has-photo");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Fireworks Canvas
+    const canvas = document.getElementById("fireworks-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function spawnFirework(x, y) {
+      const palette = ["#f4df8a", "#d4af37", "#60a5fa", "#fff7d6", "#f87171", "#34d399"];
+      const count = 46;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+        const speed = 1.8 + Math.random() * 4.8;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.012 + Math.random() * 0.016,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          size: 1.8 + Math.random() * 2.2
+        });
+      }
+    }
+
+    function burstSalvo() {
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+          spawnFirework(
+            canvas.width * (0.15 + Math.random() * 0.7),
+            canvas.height * (0.14 + Math.random() * 0.42)
+          );
+        }, i * 240);
+      }
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.alpha > 0.02);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.045;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      requestAnimationFrame(loop);
+    }
+    loop();
+    burstSalvo();
+
+    document.getElementById("burst-btn").addEventListener("click", burstSalvo);
+
+    // Web Audio Royal Chime Ambient Player
+    let audioCtx = null, musicTimer = null, isPlaying = false;
+    const notes = [261.63, 329.63, 392.00, 523.25, 493.88, 392.00, 329.63, 440.00];
+    let noteIdx = 0;
+
+    function playNote() {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(notes[noteIdx % notes.length], now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.06, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.1);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 1.15);
+      noteIdx++;
+    }
+
+    function startMusic() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      clearInterval(musicTimer);
+      playNote();
+      musicTimer = setInterval(playNote, 620);
+      isPlaying = true;
+      document.getElementById("music-toggle").textContent = "⏸️ Tạm dừng nhạc";
+      document.getElementById("music-toggle").classList.add("active");
+    }
+
+    function stopMusic() {
+      clearInterval(musicTimer);
+      isPlaying = false;
+      document.getElementById("music-toggle").textContent = "🎵 Phát nhạc";
+      document.getElementById("music-toggle").classList.remove("active");
+    }
+
+    document.getElementById("music-toggle").addEventListener("click", () => {
+      isPlaying ? stopMusic() : startMusic();
+    });
+
+    document.getElementById("enter-btn").addEventListener("click", () => {
+      document.getElementById("intro-splash").classList.add("hidden");
+      burstSalvo();
+      startMusic();
+    });
+  </script>
+</body>
+</html>
